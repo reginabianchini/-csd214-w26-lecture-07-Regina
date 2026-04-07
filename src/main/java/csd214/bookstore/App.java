@@ -5,28 +5,36 @@ import csd214.bookstore.entities.*;
 import csd214.bookstore.pojos.*;
 import csd214.bookstore.repositories.IRepository;
 import csd214.bookstore.services.BookstoreService;
+import csd214.bookstore.services.GuitarService;
+import csd214.bookstore.services.PenService;
 
 import java.util.List;
 import java.util.Scanner;
 
 public class App {
     private IRepository<ProductEntity> repository;
-    private BookstoreService service; // The Chef
+    private BookstoreService bookstoreService;// The Chef
+    private PenService penService;//Injecting the new service
+    private GuitarService guitarService;
 
     // INJECTION: App doesn't use the 'new' keyword for repos anymore
-    public App(IRepository<ProductEntity> repository) {
+    public App(IRepository<ProductEntity> repository,
+               BookstoreService bookstoreService,
+               PenService penService,
+               GuitarService guitarService) {
         this.repository = repository;
-        this.service = new BookstoreService(repository);
+        this.bookstoreService = bookstoreService;
+        this.guitarService = guitarService;
     }
     // UI & Logic
     private CashTill cashTill = new CashTill();
     private Scanner input = new Scanner(System.in);
 
-    public void shutdown() {
-        if (repository != null) {
-            repository.close();
-        }
-    }
+    //public void shutdown() {
+     //   if (repository != null) {
+        //    repository.close();
+      //  }
+  //  }
 
     public void run() {
         System.out.println("Running on: " + repository.getDataSourceType());
@@ -46,6 +54,8 @@ public class App {
             System.out.println(" 4. Sell item(s)");
             System.out.println(" 5. List items");
             System.out.println(" 6. System Reset (Wipe DB)");
+            System.out.println("7. Apply 10% Discount");
+            System.out.println("8. Guitar Seasonal Tune-up");
             System.out.println("99. Quit");
             System.out.println("***********************");
             System.out.print("Enter choice: ");
@@ -66,11 +76,17 @@ public class App {
                 case 4: sellItem(); break;
                 case 5: listAny(); break;
                 case 6: systemReset(); break; // New Bulk Delete Feature
+                case 7: discountFeature();break;
+                case 8: guitarService(); break;
                 case 99: System.out.println("Goodbye."); break;
                 default: System.out.println("Invalid choice.");
             }
         }
     }
+
+    private void guitarService() {
+    }
+
 
     // ==========================================
     // 1. ADD ITEMS
@@ -83,6 +99,7 @@ public class App {
         System.out.println("4. Ticket");
         System.out.println("5. Pen");
         System.out.println("6. Notebook");
+        System.out.println("7.Guitar");
         System.out.println("99. Back");
 
         int choice = getIntInput();
@@ -271,7 +288,7 @@ public class App {
 
         // 5. DELEGATION: Pass the ID to the Service (The Chef)
         // The App doesn't care HOW the sale happens, it just tells the service to do it.
-        service.performSale(dbId);
+        bookstoreService.performSale(dbId);
 
         // 6. Update the UI-side Cash Till
         // We create a temporary SaleableItem wrapper to pass the price to the Till
@@ -338,4 +355,41 @@ public class App {
             return -1;
         }
     }
+    public void discountFeature() {
+        listAny(); // Show the items
+        System.out.print("Enter index of item to discount: ");
+        int idx = getIntInput();
+
+        // Get the DB ID from the results list
+        List<ProductEntity> results = repository.findAll();
+        if(idx >= 0 && idx < results.size()) {
+            Long dbId = results.get(idx).getId();
+
+            // DELEGATE to the service (The Waiter tells the Chef what to do)
+            bookstoreService.applyDiscount(dbId, 0.10);
+        }
+    }
+    public void penColorFeature() {
+        listAny();
+        System.out.print("Enter index of Pen to customize: ");
+        int idx = getIntInput();
+        List<ProductEntity> results = repository.findAll();
+        if(idx >= 0 && idx < results.size()) {
+            System.out.print("Enter new ink color: ");
+            String color = input.nextLine();
+            penService.updatePenColor(results.get(idx).getId(), color);
+        }
+    }
+    public void setGuitarService() {
+        listAny();
+        System.out.print("Enter index of Guitar to tune: ");
+        int idx = getIntInput();
+
+        List<ProductEntity> results = repository.findAll();
+
+        if(idx >= 0 && idx < results.size()) {
+            Long dbId = results.get(idx).getId();
+            guitarService.applySeasonalTuneUp(dbId);
+            }
+        }
 }
